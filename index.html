@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07111d">
+<title>Laboratorium inżynierskie — kocioł jednofunkcyjny z zasobnikiem 3D</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#07111d;--panel:rgba(12,23,36,.94);--panel2:rgba(17,31,47,.94);
+  --line:rgba(165,190,218,.15);--text:#e8f0f8;--muted:#91a5ba;--blue:#4aa8ff;
+  --cyan:#57d8e8;--green:#4bd19b;--orange:#ffb45c;--red:#ff6b70;--shadow:0 18px 55px rgba(0,0,0,.32)
+}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font:13px/1.45 Inter,Segoe UI,Roboto,Arial,sans-serif}
+body{background:radial-gradient(ellipse at 50% 42%,#1b2b3d 0%,#0b1725 43%,#060c14 100%)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:3;overflow:auto;scrollbar-width:thin;scrollbar-color:#40556d transparent}
+#topbar{left:16px;right:16px;top:14px;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:none}
+#topbar>*{pointer-events:auto}.brand{display:flex;align-items:center;gap:12px;min-width:0}.brandmark{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#287fc8,#163f69);display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff35}.brandmark svg{width:21px;height:21px}.brandtitle{font-weight:750;letter-spacing:.02em;font-size:14px}.brandsub{color:var(--muted);font-size:11px;margin-top:1px}.topright{display:flex;align-items:center;gap:8px}.pill{border:1px solid var(--line);background:#ffffff08;border-radius:999px;padding:5px 10px;color:#c7d7e8;font-size:11px;white-space:nowrap}.pill.live{color:#8de9ca;border-color:#4bd19b45;background:#4bd19b13}.pill.warn{color:#ffd39e;border-color:#ffb45c45;background:#ffb45c12}
+#left{left:16px;top:86px;bottom:94px;width:286px;padding:15px}
+#right{right:16px;top:86px;bottom:94px;width:326px;padding:15px}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.eyebrow{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.14em;text-transform:uppercase}.paneltitle{font-size:16px;font-weight:750;margin:3px 0 0}.section{border-top:1px solid var(--line);padding-top:12px;margin-top:13px}.section:first-of-type{border-top:0;padding-top:0;margin-top:0}.section h3{margin:0 0 9px;color:#c8d7e7;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.btn{appearance:none;border:1px solid var(--line);background:#ffffff08;color:var(--text);padding:8px 10px;border-radius:9px;font:inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}.btn:hover{border-color:#4aa8ff91;background:#4aa8ff12}.btn:active{transform:translateY(1px)}.btn.primary{background:#1768a8;border-color:#2d91df;color:white}.btn.primary:hover{background:#1d7ec9}.btn.active{background:#164f74;border-color:#3288ba;color:#d9f3ff}.btn.small{padding:5px 8px;font-size:11px}.btn.block{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;padding:10px}.btn:disabled{opacity:.4;cursor:not-allowed}
+label.control{display:block;color:var(--muted);font-size:11px;margin:9px 0 12px}label.control .v{float:right;color:#e5f0fb;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--blue);display:block;margin:8px 0 0;cursor:pointer}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}.metric{padding:9px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);border:1px solid #ffffff0a;border-radius:10px;min-width:0}.metric small{display:block;color:var(--muted);font-size:10px}.metric strong{display:block;font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}.metric em{font-size:10px;color:var(--muted);font-style:normal;font-weight:500}
+.modebuttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}.hint{font-size:11px;color:var(--muted);line-height:1.55}.hint strong{color:#dbe8f5}.notice{padding:9px 10px;border:1px solid #ffb45c35;background:#ffb45c0d;color:#e8c99e;border-radius:9px;font-size:10px;line-height:1.5;margin-top:12px}
+#right .intro{color:var(--muted);font-size:12px;margin:8px 0 12px;line-height:1.6}.selectedtag{display:inline-flex;align-items:center;gap:6px;border:1px solid #4aa8ff40;background:#4aa8ff10;color:#a8d7ff;padding:4px 8px;border-radius:7px;font-size:10px;margin-bottom:9px}.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 9px #4bd19b8a}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:13px 0}.detailcell{border:1px solid #ffffff10;background:#ffffff06;padding:8px;border-radius:9px;min-width:0}.detailcell small{color:var(--muted);display:block;font-size:10px}.detailcell b{display:block;font-size:12px;margin-top:3px;overflow-wrap:anywhere}.subheading{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}.subheading h3{font-size:10px;color:#b8cadd;letter-spacing:.1em;text-transform:uppercase;margin:0}.componentlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}.componentlist button{text-align:left;min-width:0;display:flex;gap:7px;align-items:center;padding:7px 8px;font-size:10px;line-height:1.3}.componentlist button span:first-child{width:7px;height:7px;flex:0 0 7px;border-radius:2px;background:#7692ad}.componentlist button.chosen{border-color:#4aa8ff9c;background:#4aa8ff18;color:#d9efff}.componentlist button.chosen span:first-child{background:var(--cyan);box-shadow:0 0 8px #57d8e8a0}
+#toolbar{left:50%;transform:translateX(-50%);bottom:15px;display:flex;align-items:center;gap:7px;padding:9px;max-width:calc(100% - 32px);white-space:nowrap;overflow-x:auto;overflow-y:hidden}.toolbarsep{width:1px;height:28px;background:var(--line);margin:0 2px;flex:0 0 1px}.toolbtn{display:flex;align-items:center;gap:7px}.toolbtn svg{width:15px;height:15px;opacity:.9}.kbd{font-size:9px;color:#7f95aa;margin-left:4px}.tip{position:fixed;z-index:4;display:none;pointer-events:none;padding:6px 9px;border-radius:7px;background:#07111df2;border:1px solid #4aa8ff8a;color:#ecf6ff;font-size:11px;box-shadow:0 5px 20px #0008}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:#07111d;color:#dbe8f6;font-size:14px;letter-spacing:.03em}#loading.hide{display:none}.loaderbox{display:flex;align-items:center;gap:12px;padding:18px 22px;background:#102033;border:1px solid #ffffff18;border-radius:14px}.spinner{width:18px;height:18px;border:2px solid #48627b;border-top-color:#57d8e8;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;z-index:8;left:50%;top:82px;transform:translate(-50%,-8px);padding:8px 12px;border:1px solid #4bd19b40;background:#0b241f;color:#b8f5df;border-radius:9px;font-size:11px;opacity:0;pointer-events:none;transition:.2s}#toast.show{opacity:1;transform:translate(-50%,0)}
+#helpkey{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:2;color:#8da2b8;text-align:center;font-size:10px;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap}
+@media(max-width:1100px){#left{width:250px}#right{width:290px}.componentlist{grid-template-columns:1fr}}
+@media(max-width:760px){#topbar{left:7px;right:7px;top:7px;height:48px;padding:0 9px}.brandtitle{font-size:12px}.brandsub{display:none}.brandmark{width:29px;height:29px}.topright .pill:not(.live){display:none}#left{left:7px;top:auto;bottom:75px;width:min(270px,calc(50% - 11px));max-height:42vh;padding:10px}#right{right:7px;top:63px;bottom:75px;width:min(285px,calc(50% - 11px));padding:10px}.paneltitle{font-size:14px}.componentlist{grid-template-columns:1fr}.componentlist button{font-size:9px;padding:6px}#toolbar{bottom:7px;max-width:calc(100% - 14px);padding:6px;gap:5px}.btn{padding:7px 8px;font-size:11px}.toolbtn svg{width:13px;height:13px}#helpkey{display:none}}
+@media(max-width:480px){#left{width:calc(50% - 11px);max-height:38vh}#right{width:calc(50% - 11px);max-height:calc(100% - 135px)}.metrics{grid-template-columns:1fr 1fr;gap:4px}.metric{padding:6px}.metric strong{font-size:12px}.metric small{font-size:9px}.modebuttons{grid-template-columns:1fr}.notice{display:none}.topright{gap:4px}.pill{font-size:9px;padding:4px 7px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Interaktywny model 3D kotła jednofunkcyjnego z zasobnikiem c.w.u."></canvas>
+<div id="loading"><div class="loaderbox"><div class="spinner"></div><span>Uruchamianie laboratorium 3D…</span></div></div>
+<div id="topbar" class="panel">
+  <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M5 19V5h14v14H5Z"/><path d="M8 16V9l4-2 4 2v7M8 12h8M12 7V4"/><path d="M10 19v-3h4v3"/></svg></div><div><div class="brandtitle">LABORATORIUM INŻYNIERSKIE</div><div class="brandsub">Przekrój interaktywny · kocioł jednofunkcyjny + zasobnik c.w.u.</div></div></div>
+  <div class="topright"><span class="pill">MODEL EDUKACYJNY 3D</span><span class="pill live" id="statusPill">● GOTOWOŚĆ</span></div>
+</div>
+
+<aside id="left" class="panel">
+  <div class="panelhead"><div><div class="eyebrow">Panel sterowania</div><div class="paneltitle">Praca kotła</div></div><span class="pill" id="powerPill">ON</span></div>
+  <div class="section">
+    <button id="powerBtn" class="btn primary block">⏻ &nbsp; Wyłącz kocioł</button>
+    <label class="control">Temperatura zadana CO <span class="v" id="setVal">55 °C</span><input id="setpoint" type="range" min="30" max="80" value="55"></label>
+    <label class="control">Zapotrzebowanie instalacji <span class="v" id="loadVal">60 %</span><input id="load" type="range" min="0" max="100" value="60"></label>
+    <label class="control">Prędkość pompy <span class="v" id="pumpVal">70 %</span><input id="pump" type="range" min="20" max="100" value="70"></label>
+    <button id="dhwBtn" class="btn block">♨ &nbsp; Zasymuluj ładowanie zasobnika</button>
+  </div>
+  <div class="section">
+    <h3>Telemetria — wartości symulowane</h3>
+    <div class="metrics" id="metrics">
+      <div class="metric"><small>Zasilanie</small><strong id="mTs">28,0 °C</strong></div>
+      <div class="metric"><small>Powrót</small><strong id="mTr">28,0 °C</strong></div>
+      <div class="metric"><small>Moc palnika</small><strong id="mQ">0,0 kW</strong></div>
+      <div class="metric"><small>Ciśnienie CO</small><strong id="mBar">1,50 bar</strong></div>
+      <div class="metric"><small>Zużycie gazu</small><strong id="mGas">0,00 m³/h</strong></div>
+      <div class="metric"><small>Kondensat</small><strong id="mCond">0,00 l/h</strong></div>
+      <div class="metric"><small>Temperatura zasobnika</small><strong id="mTank">45,0 °C</strong></div>
+    </div>
+  </div>
+  <div class="section">
+    <h3>Tryb prezentacji</h3>
+    <div class="modebuttons"><button id="flowBtn" class="btn active">Przepływ: WŁ.</button><button id="wireBtn" class="btn active">Wiązki kabli: WŁ.</button></div>
+    <label class="control">Rozsunięcie podzespołów <span class="v" id="explodeVal">0 %</span><input id="explode" type="range" min="0" max="100" value="0"></label>
+    <div class="hint">Zdejmij przedni panel kotła lub osobno rozsuń płaszcz zasobnika. Po otwarciu zasobnika model przybliża zbiornik i odsłania jego warstwy.</div>
+  </div>
+  <div class="notice">Model edukacyjny, nie dokumentacja instalacyjna. Przewód spalinowy, komin, przyłącza i zabezpieczenia pokazano schematycznie — ich rzeczywiste wykonanie zależy od instrukcji konkretnego kotła, zasobnika i projektu instalacji. Modelu nie używa się do montażu, regulacji ani serwisowania urządzeń gazowych.</div>
+</aside>
+
+<aside id="right" class="panel">
+  <div class="panelhead"><div><div class="eyebrow">Inspektor komponentu</div><div class="paneltitle" id="detailTitle">Wnętrze kotła</div></div><button id="clearSelect" class="btn small" title="Wyczyść wybór">×</button></div>
+  <div class="selectedtag"><span class="dot"></span><span id="detailTag">OCZEKIWANIE NA WYBÓR</span></div>
+  <p class="intro" id="detailDesc">Otwórz przednią obudowę, a następnie kliknij dowolny widoczny element. Możesz też wybrać komponent z listy poniżej.</p>
+  <div class="detailgrid" id="detailGrid">
+    <div class="detailcell"><small>Położenie</small><b id="detailPos">—</b></div>
+    <div class="detailcell"><small>Rodzaj elementu</small><b id="detailType">Zespół kotła</b></div>
+    <div class="detailcell"><small>Stan w symulacji</small><b id="detailState">Gotowość</b></div>
+    <div class="detailcell"><small>Identyfikator</small><b id="detailId">—</b></div>
+  </div>
+  <div class="section"><h3>Do czego służy?</h3><p class="intro" id="detailFunction">Kocioł jednofunkcyjny ogrzewa obieg CO i ładuje osobny zasobnik c.w.u. przez wężownicę. Wybierz część, aby zobaczyć jej rolę.</p></div>
+  <div class="subheading"><h3>Komponenty instalacji</h3><span class="pill" id="componentCount">21 elementów</span></div>
+  <div class="componentlist" id="componentList"></div>
+  <div class="section"><button id="focusBtn" class="btn block" disabled>⌖ &nbsp; Przybliż wybrany element</button><button id="isolateBtn" class="btn block" disabled style="margin-top:7px">◉ &nbsp; Pokaż tylko ten element</button></div>
+</aside>
+
+<div id="toolbar" class="panel">
+  <button id="caseBtn" class="btn primary toolbtn"><span>▣</span><span>Zdejmij obudowę kotła</span></button>
+  <button id="tankCaseBtn" class="btn toolbtn"><span>▣</span><span>Zdejmij płaszcz zasobnika</span></button>
+  <button id="autoBtn" class="btn toolbtn active">⟳ <span>Autoobrót</span></button>
+  <span class="toolbarsep"></span>
+  <button id="resetBtn" class="btn toolbtn">⌂ <span>Widok całego kotła</span></button>
+  <button id="explodeBtn" class="btn toolbtn">⇱ <span>Widok rozstrzelony</span></button>
+  <button id="labelsBtn" class="btn toolbtn active">№ <span>Etykiety</span></button>
+</div>
+<div id="helpkey">Mysz: obrót · kółko: zoom · klik: wybór komponentu · ESC: powrót do widoku całości</div>
+<div id="tooltip" class="tip"></div><div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+'use strict';
+(() => {
+if (!window.THREE || !window.THREE.OrbitControls) {
+  const loader = document.getElementById('loading');
+  loader.innerHTML = '<div class="loaderbox"><span>Nie udało się załadować silnika 3D. Sprawdź połączenie z internetem i odśwież stronę.</span></div>';
+  return;
+}
+const $ = id => document.getElementById(id);
+const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
+const PI = Math.PI;
+const canvas = $('scene');
+const STATE = {on:true, set:55, load:.60, pump:70, dhw:false, tankTemp:45, water:30, Ts:30, Tr:30, Q:0, mod:0, stage:'standby', timer:0, eff:0, flue:0, cond:0, gas:0, rpm:0, bar:1.45};
+const STAGE = {off:'Wyłączony',standby:'Gotowość',prepurge:'Wentylacja wstępna',ign:'Zapłon',run:'Praca palnika',post:'Wybieg wentylatora'};
+let selected = null, isolated = false, coverOpen = false, coverT = 0, tankCaseOpen = false, tankCaseT = 0, explode = 0, showFlow = true, showWires = true, showLabels = true, fly = null;
+let autoRotate = true, hoverRoot = null, lastPointer = null;
+const components = [], pickables = [], labelSprites = [], flowSystems = [];
+
+// Renderer and camera
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.13;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x091421);
+scene.fog = new THREE.Fog(0x091421, 190, 390);
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth/window.innerHeight, .1, 800);
+camera.position.set(142,132,205);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .075;
+controls.minDistance = 35; controls.maxDistance = 420;
+controls.target.set(-2,69,-3); controls.autoRotate = true; controls.autoRotateSpeed = .85;
+controls.maxPolarAngle = Math.PI*.88; controls.minPolarAngle = .12;
+scene.add(new THREE.HemisphereLight(0xcfe5ff,0x263244,1.05));
+const keyLight = new THREE.DirectionalLight(0xfff2df,2.1); keyLight.position.set(80,115,105); keyLight.castShadow=true; keyLight.shadow.mapSize.set(2048,2048); keyLight.shadow.camera.left=-90; keyLight.shadow.camera.right=90; keyLight.shadow.camera.top=120; keyLight.shadow.camera.bottom=-50; keyLight.shadow.bias=-.00025; scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x8dbdff,1.0); fillLight.position.set(-90,65,35); scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0x69cddd,1.2); rimLight.position.set(5,45,-110); scene.add(rimLight);
+const grid = new THREE.GridHelper(220,44,0x29445e,0x1b2d42); grid.position.y=-3.8; grid.material.transparent=true; grid.material.opacity=.43; scene.add(grid);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.ShadowMaterial({opacity:.25})); floor.rotation.x=-PI/2; floor.position.y=-3.85; floor.receiveShadow=true; scene.add(floor);
+
+// Materials
+const material = (color, metalness=.35, roughness=.42, extra={}) => new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
+const M = {
+  frame:material(0x596777,.72,.36), frameDark:material(0x202c38,.5,.5), painted:material(0xe4e9ed,.18,.38),
+  white:material(0xf1f3f5,.12,.32), black:material(0x151d27,.42,.43), chamber:material(0x252b31,.68,.48),
+  stainless:material(0xb9c4ce,.82,.27), inox:material(0xd5dce1,.78,.22), aluminium:material(0x8d9ba7,.78,.33),
+  copper:material(0xb76e3f,.78,.28), copperDark:material(0x7d492f,.72,.34), brass:material(0xc29a45,.75,.25),
+  red:material(0x9d2935,.38,.35), blue:material(0x23639c,.55,.3), rubber:material(0x171b20,.05,.8),
+  pcb:material(0x176544,.18,.48), chip:material(0x101419,.15,.3), ceramic:material(0xe4dfce,.1,.24),
+  clear:material(0x9fd9e7,.08,.15,{transparent:true,opacity:.27,depthWrite:false}),
+  water:material(0x3e9bda,.06,.2,{transparent:true,opacity:.34,depthWrite:false}),
+  hot:material(0xe65d45,.15,.28), cold:material(0x398bd0,.15,.28), gold:material(0xd0a74c,.72,.25),
+  brick:material(0x985e4d,.04,.9), mortar:material(0x514b48,.02,.98), tankGlass:material(0xdce9f0,.2,.22,{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}), tankInsulation:material(0xd9b76d,.04,.9), flameTile:material(0xb9a58b,.05,.92)
+};
+const makeMesh = (parent, geo, mat, pos=[0,0,0], rot=[0,0,0], name='') => {
+  const mesh = new THREE.Mesh(geo,mat && mat.clone ? mat.clone() : mat); mesh.position.set(...pos); mesh.rotation.set(...rot); mesh.castShadow=true; mesh.receiveShadow=true;
+  if(name) mesh.userData.label=name; parent.add(mesh); return mesh;
+};
+const box = (p,mat,w,h,d,pos,rot=[0,0,0],name='') => makeMesh(p,new THREE.BoxGeometry(w,h,d),mat,pos,rot,name);
+const cylinder = (p,mat,rTop,rBottom,h,pos,rot=[0,0,0],segments=32,name='') => makeMesh(p,new THREE.CylinderGeometry(rTop,rBottom,h,segments),mat,pos,rot,name);
+const sphere = (p,mat,r,pos,scale=[1,1,1],name='') => {const m=makeMesh(p,new THREE.SphereGeometry(r,24,16),mat,pos,[0,0,0],name);m.scale.set(...scale);return m};
+const torus = (p,mat,r,t,pos,rot=[0,0,0],name='') => makeMesh(p,new THREE.TorusGeometry(r,t,10,48),mat,pos,rot,name);
+const tube = (p,points,r,mat,segments=56) => {const curve=new THREE.CatmullRomCurve3(points.map(q=>V(...q)));return makeMesh(p,new THREE.TubeGeometry(curve,segments,r,10,false),mat,[0,0,0],[0,0,0]);};
+const cylZ = (p,mat,r,h,pos,segments=40) => cylinder(p,mat,r,r,h,pos,[PI/2,0,0],segments);
+const bolt = (p,x,y,z,rad=.48) => {cylinder(p,M.stainless,rad,rad,.34,[x,y,z],[PI/2,0,0],12);cylinder(p,M.frameDark,rad*.28,rad*.28,.36,[x,y,z+.2],[PI/2,0,0],8)};
+function addLabel(text, position, color='#8ed9ff', alwaysVisible=false) {
+  const c=document.createElement('canvas'); c.width=512;c.height=128;const ctx=c.getContext('2d');
+  ctx.fillStyle='rgba(5,14,24,.88)';ctx.beginPath();ctx.roundRect(5,5,502,118,18);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle=color;ctx.font='bold 34px Segoe UI,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66,470);
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));spr.position.copy(position);spr.scale.set(18,4.5,1);spr.renderOrder=10;spr.userData.isLabel=true;spr.userData.alwaysVisible=alwaysVisible;scene.add(spr);labelSprites.push(spr);return spr;
+}
+function addPart(id,name,desc,func,type,pos,explodeDir=[0,0,0],specs=[]) {
+  const root=new THREE.Group();root.position.set(...pos);root.userData={componentId:id,name,desc,func,type,home:V(...pos),explodeDir:V(...explodeDir),specs};
+  scene.add(root);components.push(root);return root;
+}
+
+// Rear chassis, support structure and thermal insulation
+const chassis = new THREE.Group();chassis.name='Rama nośna';scene.add(chassis);
+box(chassis,M.frameDark,43,75,2,[0,37,-12]);
+box(chassis,M.frame,1.4,74,22,[-21,37,-.5]);box(chassis,M.frame,1.4,74,22,[21,37,-.5]);
+box(chassis,M.frame,42,1.5,22,[0,1,-.5]);box(chassis,M.frame,42,1.4,22,[0,74,-.5]);
+box(chassis,M.frame,40,1.2,2,[0,47,-10.7]);box(chassis,M.frame,40,1.2,2,[0,25,-10.7]);
+for(const x of [-18.5,18.5]) for(const y of [5,70]) bolt(chassis,x,y,-10.7,.58);
+// Back insulation behind combustion chamber
+const insulation=addPart('insulation','Izolacja komory spalania','Warstwa izolacyjna ogranicza nagrzewanie obudowy i zmniejsza straty ciepła do otoczenia. W prawdziwych urządzeniach stosuje się materiały i grubości określone przez producenta.','Oddziela gorącą komorę spalania od obudowy oraz elementów elektronicznych.','Izolacja termiczna',[0,0,-9],[0,0,-8],[['Położenie','Za wymiennikiem'],['Materiał','Izolacja wysokotemperaturowa']]);
+box(insulation,M.chamber,34,31,1.3,[0,57,-1]);
+for(let x=-15;x<=15;x+=3) box(insulation,M.frameDark,.18,29,.3,[x,57,-.15]);
+// Side cable channel and lower mounting tray
+box(chassis,M.black,3,68,3,[-18,38,2]);box(chassis,M.frameDark,36,2,20,[0,3,-.3]);
+
+// Primary heat exchanger: cast body with real-looking vertical passages / fins
+const hx=addPart('hx','Główny wymiennik kondensacyjny','Najważniejszy wymiennik odbiera energię ze spalin i przekazuje ją wodzie obiegu grzewczego. W modelu pokazano masywny korpus, kanały wodne, żebra oraz przyłącza. Konstrukcja wymienników różni się między producentami.','Ogrzewa wodę CO energią ze spalin. Przy odpowiednio chłodnym powrocie para wodna ze spalin może się skraplać i oddawać dodatkowe ciepło.','Wymiennik pierwotny',[ -4,55,0 ],[-8,4,7],[['Zakres mocy modelu','4–24 kW'],['Rodzaj','Kondensacyjny'],['Materiał poglądowy','Aluminium / stal nierdzewna']]);
+box(hx,M.aluminium,21,21,13,[0,0,0]);box(hx,M.chamber,18,18,1,[0,0,7]);
+box(hx,M.stainless,16,16,.55,[0,0,7.8]);
+// Vertical heat-transfer channels, narrow raised fins, and inner serpentine paths
+for(let i=0;i<11;i++){
+  const x=-7.2+i*1.44;
+  box(hx,M.aluminium,.62,17,1.15,[x,0,8.35]);
+  box(hx,M.inox,.24,15,.45,[x,0,9.12]);
+  if(i<10){
+    const offset=x+.72;
+    tube(hx,[[x,-7.2,9.35],[x,7.2,9.35],[offset,7.2,9.35],[offset,-7.2,9.35]],.28,M.stainless,30);
+  }
+}
+// side cast ribs and joints
+for(let i=0;i<8;i++){const y=-8+i*2.25;box(hx,M.frame,.65,1.15,11,[-10.8,y,0]);box(hx,M.frame,.65,1.15,11,[10.8,y,0]);}
+for(const [x,y] of [[-9,-9],[-9,9],[9,-9],[9,9]]) bolt(hx,x,y,9.45,.42);
+// heating connections on exchanger
+cylinder(hx,M.brass,1.45,1.45,3,[10,-7,0],[0,0,PI/2],24);cylinder(hx,M.brass,1.45,1.45,3,[-10,7,0],[0,0,PI/2],24);
+
+// Sealed combustion chamber — open-front educational cutaway with refractory lining and gasket.
+const combustion=addPart('combustion','Komora spalania i izolacja wysokotemperaturowa','Szczelna komora oddziela proces spalania od pomieszczenia. W przekroju pokazano tylną ścianę, boczne panele izolacyjne, ramę frontową, uszczelkę oraz małe okno inspekcyjne. Kształt i materiały są poglądowe — rzeczywista komora jest konstrukcją konkretnego producenta.','Utrzymuje kontrolowany przepływ powietrza i spalin przez palnik oraz wymiennik, ograniczając nagrzewanie obudowy kotła.','Komora spalania',[-4,59,0],[0,8,18],[['Konstrukcja','Komora szczelna, przekrój otwarty'],['Wyłożenie','Izolacja wysokotemperaturowa'],['Uszczelnienie','Uszczelka obwodowa']]);
+// Back wall and side insulation blocks. The open front makes the internals visible.
+box(combustion,M.chamber,29,35,2,[0,0,-8]);
+box(combustion,M.frameDark,2.4,35,16,[-14.2,0,0]);box(combustion,M.frameDark,2.4,35,16,[14.2,0,0]);
+box(combustion,M.flameTile,1.3,30,11,[-12.7,0,-1.2]);box(combustion,M.flameTile,1.3,30,11,[12.7,0,-1.2]);
+box(combustion,M.flameTile,24,1.5,11,[0,15.8,-1.2]);
+// Stiff front flange around the inspection opening.
+box(combustion,M.stainless,1.1,35,1.2,[-15.1,0,8.2]);box(combustion,M.stainless,1.1,35,1.2,[15.1,0,8.2]);
+box(combustion,M.stainless,31,1.2,1.2,[0,17.1,8.2]);box(combustion,M.stainless,31,1.2,1.2,[0,-17.1,8.2]);
+// Dark high-temperature gasket following the front perimeter.
+tube(combustion,[[-14.2,-16.2,9],[-14.2,16.2,9],[14.2,16.2,9],[14.2,-16.2,9],[-14.2,-16.2,9]],.38,M.rubber,100);
+// Small inspection window and its metal retaining ring.
+torus(combustion,M.stainless,2.35,.42,[8,-7,9.25]);cylinder(combustion,M.clear,2.05,2.05,.35,[8,-7,9.1],[PI/2,0,0],40);
+for(const x of [-14.7,14.7])for(let y=-14;y<=14;y+=7)bolt(combustion,x,y,9.15,.34);
+
+// Combustion chamber front frame and burner head
+const burner=addPart('burner','Palnik premix','Palnik przygotowuje równomierną mieszankę gazu i powietrza. Płomień ogrzewa powierzchnię wymiennika. W rzeczywistym urządzeniu skład mieszanki i moc nadzoruje elektronika kotła.','Wytwarza ciepło przez kontrolowane spalanie mieszanki gazowo-powietrznej.','Zespół spalania',[-4,70,2],[-5,12,8],[['Typ w modelu','Palnik powierzchniowy premix'],['Moc maksymalna modelu','24 kW'],['Sterowanie','Modulowane']]);
+cylZ(burner,M.chamber,8.2,3,[0,0,0],64);torus(burner,M.stainless,7.8,.42,[0,0,1.72]);cylZ(burner,M.frameDark,6.8,.65,[0,0,1.9],64);cylZ(burner,M.stainless,5.9,.45,[0,0,2.35],64);
+// Perforated burner surface (decorative flame ports)
+for(let ring=0;ring<3;ring++) for(let i=0;i<16;i++){
+  const a=i/16*PI*2+(ring%2)*.12,rr=1.8+ring*1.55;
+  cylZ(burner,M.black,.13,.12,[Math.cos(a)*rr,Math.sin(a)*rr,2.62],10);
+}
+cylZ(burner,M.gold,1.2,.35,[0,0,2.85]);
+for(let i=0;i<12;i++){const a=i/12*PI*2;bolt(burner,Math.cos(a)*7.2,Math.sin(a)*7.2,2.15,.28)}
+// Two ceramic electrodes
+for(const x of [-3.1,3.1]){
+  cylinder(burner,M.ceramic,.55,.55,4,[x,-5.7,3.4],[.18,0,0],20);
+  cylinder(burner,M.stainless,.12,.12,7,[x,-4.6,4.0],[.12,0,0],12);
+}
+// Flame object
+const flameMat=new THREE.MeshBasicMaterial({color:0x5bc9ff,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const flame=makeMesh(burner,new THREE.ConeGeometry(4.5,8,32,1,true),flameMat,[0,-1.7,1.3],[PI,0,0]);
+const flameCore=makeMesh(burner,new THREE.ConeGeometry(2.1,5,24,1,true),new THREE.MeshBasicMaterial({color:0xffbd62,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),[0,-1.5,1.5],[PI,0,0]);
+
+// Concentric flue adapter and air / exhaust duct
+const flue=addPart('flue','Adapter i przewód powietrzno-spalinowy','Zespół koncentryczny rozdziela dwa strumienie: spaliny są odprowadzane przewodem wewnętrznym, a powietrze do spalania doprowadzane przestrzenią pomiędzy rurami. Dokładne średnice i dopuszczalne długości określa dokumentacja danego kotła.','Doprowadza powietrze do spalania i odprowadza spaliny na zewnątrz.','Układ powietrzno-spalinowy',[0,0,0],[0,14,-4],[['Układ','Koncentryczny'],['Przyłącze w modelu','DN 60/100 — poglądowo']]);
+cylinder(flue,M.frameDark,8.4,8.4,2,[0,77,-1],[0,0,0],48);torus(flue,M.stainless,7.9,.45,[0,78,-1]);
+cylinder(flue,M.frame,6.1,6.1,10,[0,83,-1],[0,0,0],48);cylinder(flue,M.rubber,3.7,3.7,12,[0,84,-1],[0,0,0],40);cylinder(flue,M.stainless,2.6,2.6,13,[0,85,-1],[0,0,0],40);
+torus(flue,M.stainless,5.0,.22,[0,78.5,-1]);
+// Small exhaust measurement stub
+cylinder(flue,M.aluminium,.75,.75,3,[6,72,1],[0,0,PI/2],16);
+// Concentric duct from the boiler outlet to the chimney liner (schematic route, not an installation drawing).
+const flueRoute=[[0,86,-1],[0,93,-1],[-4,98,-3],[-17,99,-7],[-34,99,-10],[-51,99,-13],[-65,99,-14]];
+tube(flue,flueRoute,3.35,M.frame,120);tube(flue,flueRoute,2.35,M.rubber,120);tube(flue,flueRoute,1.55,M.stainless,120);
+// Support collars on the exposed horizontal run.
+for(const [x,y,z] of [[-5,98,-3],[-25,99,-8],[-45,99,-12]])torus(flue,M.stainless,3.35,.28,[x,y,z],[PI/2,0,0]);
+
+// Masonry chimney with an exposed cutaway and stainless flue liner.
+const chimney=addPart('chimney','Komin z wkładem spalinowym','Komin pokazano jako przekrój poglądowy: murowany szyb ma otwartą stronę inspekcyjną, wewnątrz znajduje się osobny przewód spalinowy. Przewód z kotła łączy się z wkładem, a spaliny są prowadzone do wylotu ponad dachem. W rzeczywistej instalacji typ systemu, przekroje, zakończenie, dopuszczalna trasa i odległości określa dokumentacja kotła oraz systemu kominowego.','Osłania i prowadzi przewód odprowadzający spaliny na zewnątrz budynku; w układzie koncentrycznym oddzielony kanał doprowadza też powietrze do spalania.','Komin / wkład kominowy',[-65,0,-14],[-20,12,-10],[['Konstrukcja','Murowany szacht z wkładem'],['Przewód','Wkład odporny na kondensat — poglądowo'],['Połączenie','Przewód powietrzno-spalinowy z kotła']]);
+// U-shaped masonry shaft: back and two side walls, with the front opened for viewing.
+box(chimney,M.brick,25,151,3,[0,75,-12]);box(chimney,M.brick,3,151,25,[-11,75,0]);box(chimney,M.brick,3,151,25,[11,75,0]);
+// Mortar joints and offset brick pattern on the visible faces.
+for(let row=0;row<24;row++){
+  const y=4+row*6.1;
+  box(chimney,M.mortar,3.12,.22,24,[-11,y,0]);box(chimney,M.mortar,3.12,.22,24,[11,y,0]);
+  box(chimney,M.mortar,24,.22,3.12,[0,y,-12]);
+  for(let col=0;col<3;col++){
+    const z=-8+col*8+(row%2?3.5:0);
+    box(chimney,M.mortar,.18,5.7,.18,[-12.62,y+2.9,z]);
+    box(chimney,M.mortar,.18,5.7,.18,[12.62,y+2.9,z]);
+  }
+  for(let col=0;col<3;col++){
+    const x=-8+col*8+(row%2?3.5:0);
+    box(chimney,M.mortar,5.7,5.7,.18,[x,y+2.9,-13.62]);
+  }
+}
+// Dark annular cavity with a corrosion-resistant inner liner rising to the terminal.
+makeMesh(chimney,new THREE.CylinderGeometry(4.4,4.4,145,48,1,true),M.frameDark,[0,74,0]);
+makeMesh(chimney,new THREE.CylinderGeometry(2.65,2.65,145,48,1,true),M.stainless,[0,74,0]);
+torus(chimney,M.stainless,2.65,.32,[0,147,0],[PI/2,0,0]);
+cylinder(chimney,M.frameDark,5.4,5.4,2,[0,151,0],[0,0,0],40);
+box(chimney,M.brick,29,3,29,[0,153,0]);
+
+// Fan, venturi mixer, air silencer
+const fan=addPart('fan','Wentylator z mieszalnikiem Venturiego','Wentylator o regulowanej prędkości dostarcza powietrze do palnika. Mieszalnik Venturiego umożliwia zasysanie gazu do strumienia powietrza. Elektronika kontroluje pracę wentylatora i nadzoruje proces spalania.','Zapewnia wymagany przepływ powietrza i współtworzy mieszankę gazowo-powietrzną.','Wentylator / mieszalnik',[13,45,1],[10,4,9],[['Napęd','Silnik elektronicznie sterowany'],['Prędkość','Zależna od modulacji']]);
+cylZ(fan,M.chamber,8.2,5.8,[0,0,0],64);torus(fan,M.frame,7.9,.48,[0,0,3.0]);cylZ(fan,M.black,6.7,.55,[0,0,3.15],64);cylZ(fan,M.stainless,2.2,1.5,[0,0,3.55],32);
+const fanRotor=new THREE.Group();fanRotor.position.set(0,0,3.95);fan.add(fanRotor);
+cylZ(fanRotor,M.frame,1.5,1.5,[0,0,0],32);
+for(let i=0;i<11;i++){const a=i/11*PI*2;const blade=box(fanRotor,M.stainless,1.1,4.1,.38,[Math.cos(a)*3.9,Math.sin(a)*3.9,0],[0,0,a+.32]);blade.rotation.z=a+.32;}
+// motor housing behind fan and Venturi neck
+cylZ(fan,M.frameDark,3.7,4.2,[0,0,-4.8],40);cylZ(fan,M.aluminium,2.35,2.2,[0,0,-7.4],32);
+cylinder(fan,M.aluminium,2.6,1.4,4,[-6,-3,-1],[0,0,PI/2],32);cylinder(fan,M.brass,1.35,1.0,2,[-8,-3,-1],[0,0,PI/2],24);
+box(fan,M.black,8,5,7,[8,1,-2]);box(fan,M.frame,6.5,1,5,[8,-2.1,-2]);
+
+// Expansion vessel (vertical steel capsule, red coating)
+const vessel=addPart('vessel','Naczynie przeponowe','Naczynie przeponowe kompensuje zmianę objętości wody podczas nagrzewania. Elastyczna membrana oddziela wodę instalacyjną od poduszki gazowej. Jego pojemność i ciśnienie wstępne są dobierane do konkretnej instalacji.','Stabilizuje ciśnienie obiegu CO i przejmuje rozszerzalność cieplną wody.','Naczynie przeponowe',[-15,47,-4],[-12,0,-5],[['Konstrukcja','Stalowy zbiornik membranowy'],['Położenie','Boczna część kotła']]);
+cylinder(vessel,M.red,5.7,5.7,22,[0,0,0],[0,0,0],48);sphere(vessel,M.red,5.7,[0,11,0],[1,.44,1]);sphere(vessel,M.red,5.7,[0,-11,0],[1,.44,1]);torus(vessel,M.frameDark,5.6,.24,[0,0,0],[PI/2,0,0]);
+cylinder(vessel,M.brass,.8,.8,2,[0,13.2,0],[0,0,0],16);cylinder(vessel,M.frameDark,1.15,1.15,1.2,[0,-12.1,0],[0,0,0],20);
+
+// Gas valve assembly
+const gasValve=addPart('gasvalve','Zawór gazowy modulowany','Zawór gazowy dozuje ilość gazu kierowaną do mieszalnika. W zależności od konstrukcji zawiera cewki elektromagnetyczne, elementy sterujące i króćce przyłączeniowe. Regulacja oraz kontrola szczelności należą do czynności serwisowych wykonywanych przez uprawnionego specjalistę.','Kontroluje dopływ gazu do układu spalania zgodnie z sygnałami sterownika.','Armatura gazowa',[-11,31,4],[-15,-3,6],[['Sterowanie','Elektroniczne'],['Połączenie','Gaz → mieszalnik Venturiego']]);
+box(gasValve,M.brass,8,5,7,[0,0,0]);box(gasValve,M.gold,5,4,6,[0,3.3,0]);cylinder(gasValve,M.black,2.2,2.2,5,[0,6.4,0],[0,0,0],32);cylinder(gasValve,M.stainless,1.2,1.2,2.2,[0,9.9,0],[0,0,0],24);
+cylinder(gasValve,M.brass,1.5,1.5,4,[-5,0,0],[0,0,PI/2],24);cylinder(gasValve,M.brass,1.5,1.5,4,[5,0,0],[0,0,PI/2],24);
+for(let i=0;i<4;i++) box(gasValve,M.frameDark,1,1.8,1,[ -2.7+i*1.8,-3.3,0]);
+
+// Pump / circulation motor
+const pump=addPart('pump','Pompa obiegowa','Pompa wymusza przepływ wody w obiegu pierwotnym. Nowoczesne kotły stosują zwykle pompę elektroniczną o regulowanej prędkości. Zespół może mieć odpowietrznik automatyczny i czujnik lub przyłącze pomiarowe.','Tłoczy wodę przez wymiennik i odpowiednią część układu hydraulicznego.','Pompa obiegowa',[14,13,4],[12,-7,7],[['Napęd','Elektroniczny / modulowany'],['Regulacja','20–100 % w symulacji']]);
+cylZ(pump,M.frameDark,5.5,8,[0,0,0],48);cylZ(pump,M.blue,4.3,5,[0,0,4.3],48);torus(pump,M.stainless,4.55,.38,[0,0,6.8]);cylZ(pump,M.black,3.65,1.2,[0,0,7.2],48);
+const pumpRotor=new THREE.Group();pumpRotor.position.set(0,0,7.9);pump.add(pumpRotor);cylZ(pumpRotor,M.brass,.9,1.3,[0,0,0],24);
+for(let i=0;i<7;i++){const a=i*PI*2/7;box(pumpRotor,M.stainless,.55,2.6,.28,[Math.cos(a)*1.8,Math.sin(a)*1.8,0],[0,0,a]);}
+box(pump,M.black,5,3.6,4,[0,-5.1,-1]);box(pump,M.frame,2.5,1.4,2,[0,-7.3,-1]);cylinder(pump,M.stainless,.8,.8,2,[0,5.5,-1],[0,0,0],16);
+
+// Detailed indirect domestic-hot-water cylinder. The stored potable water and
+// the boiler primary water in the coil are separate circuits.
+const tank=addPart('tank','Zasobnik pośredni c.w.u. — zbiornik i wężownica',
+  'Pionowy zasobnik magazynuje wodę użytkową. Wewnętrzny stalowy zbiornik zawiera wodę pobieraną w domu, a miedziana wężownica przekazuje jej ciepło z obiegu kotłowego. Te dwa obiegi są od siebie oddzielone ścianką wężownicy. Po zdjęciu płaszcza i odsłonięciu warstw można obejrzeć izolację, zbiornik, wężownicę, anodę, czujniki oraz króćce.',
+  'Przechowuje ciepłą wodę użytkową. Kocioł jednofunkcyjny ogrzewa ją pośrednio przez wężownicę; woda kotłowa nie miesza się z wodą użytkową.',
+  'Zasobnik pośredni c.w.u.',[56,41,-6],[13,0,-6],
+  [['Typ','Pionowy, pośredni, z wężownicą'],['Pojemność na ilustracji','Około 120 l — poglądowo'],['Obiegi','Kotłowy i użytkowy rozdzielone'],['Wyposażenie','Anoda, czujnik, króćce, spust']]);
+
+// Inner pressure vessel: semi-transparent cutaway shell, rounded heads and stored water.
+const tankMetal=makeMesh(tank,new THREE.CylinderGeometry(12.45,12.45,64,64,1,true),M.tankGlass,[0,0,0]);
+sphere(tank,M.stainless,12.4,[0,31.7,0],[1,.22,1]);
+sphere(tank,M.stainless,12.4,[0,-31.7,0],[1,.22,1]);
+const tankWater=cylinder(tank,M.water,10.35,10.35,53,[0,-2.5,0],[0,0,0],64);
+// Thermal insulation layer, intentionally left as a cutaway sector for inspection.
+// Insulation is shown as a rear U-shaped layer. The front service window is deliberately open so the vessel, coil and sensors remain visible from the default camera angle.
+const tankFoam=makeMesh(tank,new THREE.CylinderGeometry(14.15,14.15,68,96,1,true,1.69,4.10),M.tankInsulation,[0,0,0]);
+for(const y of [-27,27]) torus(tank,M.tankInsulation,13.55,.48,[0,y,0],[PI/2,0,0]);
+// A few visible foam section seams and the vessel's circumferential weld bands.
+for(const y of [-20,0,20]) torus(tank,M.frame,12.48,.16,[0,y,0],[PI/2,0,0]);
+
+// Six-turn primary heating coil, fully submerged in the stored water.
+const coilPts=[];for(let i=0;i<=300;i++){const u=i/300,a=u*PI*2*6;coilPts.push([7.35*Math.cos(a),-22+44*u,7.35*Math.sin(a)]);}tube(tank,coilPts,.66,M.copper,420);
+// Coil tails exit toward the boiler-facing side of the cylinder.
+tube(tank,[[7.35,22,0],[4.5,22,3.2],[1,22,6],[-4,22,8.5],[-9,22,10]],.78,M.copper,64);
+tube(tank,[[7.35,-22,0],[4.5,-22,3.2],[1, -22,6],[-4,-22,8.5],[-9,-22,10]],.78,M.copper,64);
+// Small support saddles holding the coil away from the vessel wall.
+for(const y of [-15,-5,5,15]){
+  const band=torus(tank,M.stainless,8.15,.18,[0,y,0],[PI/2,0,0]);
+  band.scale.set(1,.20,1);
+}
+
+// Potable-water connections: hot draw-off at the crown, cold feed low down.
+// The hot dip tube reaches the upper storage zone; the cold diffuser distributes inflow below.
+tube(tank,[[0,33,10],[0,28,8],[0,22,5],[0,18,3]],.72,M.hot,48);
+tube(tank,[[0,-33,10],[0,-28,8],[0,-24,5],[0,-20,2]],.72,M.cold,48);
+box(tank,M.cold,8,1.3,1.3,[0,-20,2]);
+for(let i=0;i<5;i++)cylinder(tank,M.cold,.22,.22,1.0,[-3.2+i*1.6,-20,2],[PI/2,0,0],10);
+// Top anode rod and service boss.
+cylinder(tank,M.brass,.65,.65,3,[0,34,0],[0,0,0],24);
+cylinder(tank,M.stainless,.42,.42,36,[0,14,0],[0,0,0],20);
+cylinder(tank,M.brass,1.0,1.0,2.4,[0,33.2,0],[0,0,0],20);
+// Temperature sensor pocket and independent high-limit sensor boss.
+cylinder(tank,M.brass,.58,.58,26,[4,18,4],[0,0,0],20);
+cylinder(tank,M.black,.42,.42,4,[4,32,4],[0,0,0],16);
+cylinder(tank,M.brass,.8,.8,4,[-5,32,4],[0,0,0],20);
+// Optional secondary-return boss at mid-height, shown capped in this model.
+cylinder(tank,M.brass,1.0,1.0,4,[9,0,8],[0,0,PI/2],20);
+cylinder(tank,M.frameDark,1.05,1.05,1.3,[11,0,8],[0,0,PI/2],16);
+// Drain connection at the lowest point, with a compact service valve.
+cylinder(tank,M.brass,1.0,1.0,4,[-5,-34,3],[PI/2,0,0],20);
+cylinder(tank,M.frameDark,.72,.72,3,[-5,-37,3],[PI/2,0,0],16);
+box(tank,M.red,3.2,.55,.55,[-5,-37,5.3]);
+// Bottom support ring and three adjustable feet.
+torus(tank,M.frameDark,13.0,.62,[0,-34.2,0],[PI/2,0,0]);
+for(const a of [0,2.1,4.2]){const x=8.5*Math.cos(a),z=8.5*Math.sin(a);cylinder(tank,M.frameDark,1.2,1.2,4,[x,-37,z],[0,0,0],20);cylinder(tank,M.stainless,.7,.7,.7,[x,-39.2,z],[0,0,0],16);}
+
+// Removable external sheet-metal jacket. It is a separate selectable component:
+// the two half-shells physically move aside when the user presses the jacket button.
+const tankjacket=addPart('tankjacket','Zdejmowany płaszcz zewnętrzny zasobnika',
+  'Dwuczęściowy płaszcz z blachy osłania izolację cieplną. Dwie połówki są zamocowane jako osobne segmenty; po użyciu przycisku odsuwają się szeroko na boki, poza obrys zbiornika. Dzięki temu nie zasłaniają warstwy izolacji, stalowego płaszcza, wężownicy ani wyposażenia serwisowego.',
+  'Chroni izolację i zbiornik przed uszkodzeniami oraz nadaje zasobnikowi zewnętrzną osłonę. Nie jest częścią obiegu wody.',
+  'Obudowa zewnętrzna zasobnika',[56,41,-6],[17,0,-8],
+  [['Konstrukcja','Dwie rozsuwane połówki'],['Materiał','Blacha powlekana — poglądowo'],['Dostęp serwisowy','Odsłonięcie izolacji i zbiornika']]);
+const tankJacketLeft=new THREE.Group(),tankJacketRight=new THREE.Group();
+tankjacket.add(tankJacketLeft,tankJacketRight);
+const jacketGeoLeft=new THREE.CylinderGeometry(15.35,15.35,72,64,1,true,0,PI);
+const jacketGeoRight=new THREE.CylinderGeometry(15.35,15.35,72,64,1,true,PI,PI);
+makeMesh(tankJacketLeft,jacketGeoLeft,M.painted,[0,0,0]);
+makeMesh(tankJacketRight,jacketGeoRight,M.painted,[0,0,0]);
+// Matching half-discs close the top and bottom; when opened they travel with each shell half.
+for(const [parent,start] of [[tankJacketLeft,0],[tankJacketRight,PI]]){
+  makeMesh(parent,new THREE.CylinderGeometry(15.35,15.35,.8,64,1,false,start,PI),M.white,[0,35.6,0]);
+  makeMesh(parent,new THREE.CylinderGeometry(15.35,15.35,.8,64,1,false,start,PI),M.white,[0,-35.6,0]);
+  // Rolled edge strips and vertical folded seams.
+  for(const y of [-34,34]){
+    const edge=makeMesh(parent,new THREE.TorusGeometry(15.25,.25,10,64,PI),M.frame,[0,y,0],[PI/2,0,start]);
+  }
+}
+// External clamps and a modest maker plate on the front-facing half.
+box(tankJacketLeft,M.frame,1.0,67,.8,[-.3,0,15.1]);
+box(tankJacketRight,M.frame,1.0,67,.8,[.3,0,-15.1]);
+box(tankJacketLeft,M.frameDark,9,5,.9,[0,18,15.45]);
+box(tankJacketLeft,M.white,7.8,3.2,.15,[0,18.1,15.98]);
+const tankBadge=document.createElement('canvas');tankBadge.width=512;tankBadge.height=160;const tankBadgeCtx=tankBadge.getContext('2d');tankBadgeCtx.fillStyle='#e7edf1';tankBadgeCtx.fillRect(0,0,512,160);tankBadgeCtx.fillStyle='#263a4d';tankBadgeCtx.font='bold 54px Segoe UI,Arial';tankBadgeCtx.textAlign='center';tankBadgeCtx.fillText('THERMO 120',256,100);const tankBadgeTex=new THREE.CanvasTexture(tankBadge);tankBadgeTex.encoding=THREE.sRGBEncoding;
+makeMesh(tankJacketLeft,new THREE.PlaneGeometry(7.5,2.2),new THREE.MeshBasicMaterial({map:tankBadgeTex}),[0,18.1,16.08]);
+for(const x of [-5,5])for(const y of [-31,31])cylinder(tankJacketRight,M.stainless,.45,.45,.5,[x,y,15.1],[PI/2,0,0],12);
+
+// Three-way diverter valve and actuator
+const diverter=addPart('diverter','Zawór przełączający obieg CO / zasobnik','Zawór kieruje wodę kotłową albo do instalacji grzewczej, albo do wężownicy zewnętrznego zasobnika. W trybie ładowania zasobnika ogrzewana jest woda użytkowa znajdująca się w zbiorniku, ale nie miesza się ona z wodą kotłową. Rozwiązanie i umiejscowienie zaworu zależą od konstrukcji instalacji.','Przełącza priorytet pomiędzy ogrzewaniem domu i ładowaniem wężownicy zasobnika c.w.u.','Zawór przełączający',[1,27,5],[2,-4,12],[['Tryb CO','Przepływ do grzejników'],['Tryb zasobnika','Przepływ przez wężownicę'],['Sterowanie','Siłownik elektryczny — schematycznie']]);
+makeMesh(diverter,new THREE.SphereGeometry(3.2,32,24),M.brass,[0,0,0]);cylinder(diverter,M.brass,1.5,1.5,5,[-3,0,0],[0,0,PI/2],24);cylinder(diverter,M.brass,1.5,1.5,5,[3,0,0],[0,0,PI/2],24);cylinder(diverter,M.brass,1.4,1.4,4,[0,-3,0],[PI/2,0,0],24);
+cylinder(diverter,M.black,2.1,2.1,4,[0,4,0],[0,0,0],32);box(diverter,M.frameDark,5,2.8,4,[0,7,0]);cylinder(diverter,M.stainless,.65,.65,2,[0,9.2,0],[0,0,0],16);
+const valveStem=makeMesh(diverter,new THREE.BoxGeometry(.8,2.4,.8),M.stainless,[0,-.8,2.1]);
+
+// Condensate siphon / trap
+const siphon=addPart('siphon','Syfon kondensatu','Skropliny powstające w wymienniku spływają do syfonu. Woda w syfonie tworzy zamknięcie wodne, które ogranicza możliwość przedostawania się spalin do pomieszczenia. Syfon odprowadza kondensat do instalacji kanalizacyjnej.','Zbiera i odprowadza kwaśny kondensat oraz zapewnia zamknięcie wodne.','Odprowadzenie kondensatu',[-15,13,4],[-13,-10,7],[['Medium','Kondensat'],['Materiał obudowy','Tworzywo odporne chemicznie']]);
+cylinder(siphon,M.clear,3.2,3.2,10,[0,0,0],[0,0,0],32);cylinder(siphon,M.water,2.75,2.75,4,[0,-2.3,0],[0,0,0],32);cylinder(siphon,M.white,1.2,1.2,2,[0,5.9,0],[0,0,0],24);cylinder(siphon,M.white,1.25,1.25,3,[0,-6,0],[0,0,PI/2],24);torus(siphon,M.frame,3.0,.28,[0,4.7,0]);
+
+// Safety valve, pressure sensor, automatic air vent
+const safety=addPart('safety','Zawór bezpieczeństwa i czujnik ciśnienia','Zawór bezpieczeństwa ogranicza nadmierny wzrost ciśnienia w obiegu CO. Czujnik ciśnienia przekazuje sterownikowi informację o stanie instalacji. W wielu kotłach zawór ma znamionową nastawę 3 bar, ale parametry konkretnego urządzenia należy sprawdzić w jego instrukcji.','Chroni obieg hydrauliczny przed niebezpiecznym wzrostem ciśnienia i umożliwia kontrolę parametrów.','Zabezpieczenie hydrauliczne',[8,26,8],[10,-5,13],[['Zawór bezpieczeństwa','typowo 3 bar'],['Czujnik','Pomiar ciśnienia obiegu']]);
+cylinder(safety,M.brass,1.8,1.8,5,[0,0,0],[0,0,0],24);cylinder(safety,M.red,1.4,1.4,3,[0,3.6,0],[0,0,0],24);cylinder(safety,M.stainless,.8,.8,2,[0,6,0],[0,0,0],16);cylinder(safety,M.black,1.4,1.4,2,[3.2,-1,0],[0,0,PI/2],24);box(safety,M.black,3.5,2.7,2.2,[4.5,2.1,0]);
+const airvent=addPart('airvent','Automatyczny odpowietrznik','Odpowietrznik automatyczny usuwa powietrze gromadzące się w obiegu wodnym. W zależności od konstrukcji kotła może być zamontowany przy pompie, wymienniku lub w grupie hydraulicznej.','Odprowadza powietrze z obiegu hydraulicznego.','Armatura hydrauliczna',[-7,37,8],[-8,0,12],[['Rodzaj','Automatyczny'],['Zespół','Układ hydrauliczny']]);
+cylinder(airvent,M.brass,1.25,1.25,3,[0,0,0],[0,0,0],20);cylinder(airvent,M.black,.95,.95,3,[0,2.5,0],[0,0,0],20);cylinder(airvent,M.stainless,.5,.5,1,[0,4.5,0],[0,0,0],16);
+
+// Sensors and ionisation / ignition control group
+const sensors=addPart('sensors','Czujniki temperatury i kontroli płomienia','Czujniki NTC mierzą temperaturę zasilania i powrotu. Czujnik spalin kontroluje temperaturę odprowadzanych gazów. Elektroda jonizacyjna wykrywa obecność płomienia, a elektroda zapłonowa wytwarza iskrę podczas uruchamiania.','Dostarczają sterownikowi danych o temperaturze i prawidłowym przebiegu spalania.','Czujniki i elektrody',[0,0,0],[0,4,15],[['Pomiary','Temperatura / płomień'],['Sygnały','Przewody niskonapięciowe']]);
+// Temperature probes on heat exchanger / water connections
+for(const [x,y,z] of [[5,47,9],[-12,58,1],[10,30,7]]){
+  cylinder(sensors,M.brass,.72,.72,2,[x,y,z],[PI/2,0,0],16);cylinder(sensors,M.black,.45,.45,2,[x,y,z+1.6],[PI/2,0,0],16);
+}
+// Flame ionisation and high limit sensor markers
+cylinder(sensors,M.ceramic,.55,.55,4,[-7,66,7],[.3,0,0],20);cylinder(sensors,M.stainless,.14,.14,4,[-7,64.5,8],[.3,0,0],12);
+box(sensors,M.black,3,2,2,[7,60,8]);cylinder(sensors,M.stainless,.65,.65,2,[7,60,9.5],[PI/2,0,0],16);
+
+// Electronics / PCB and control display
+const pcb=addPart('pcb','Sterownik elektroniczny PCB','Płyta sterująca zawiera mikroprocesor, układy wejść i wyjść, przekaźniki lub sterowniki mocy oraz złącza wiązek przewodów. Odczytuje czujniki i koordynuje pracę pompy, wentylatora, zaworu gazowego, zapłonu oraz zabezpieczeń.','Jest centralnym układem sterowania i diagnostyki kotła.','Elektronika sterująca',[0,6,11],[0,-13,15],[['Zasilanie urządzenia','230 V AC — zależnie od modelu'],['Sterowanie','Mikroprocesorowe'],['Elementy','PCB, złącza, układy scalone']]);
+box(pcb,M.black,19,12,1.4,[0,0,0]);box(pcb,M.pcb,17.8,10.8,.55,[0,0,.85]);
+for(let i=0;i<6;i++) box(pcb,M.chip,2.2,1.8,.75,[-6.3+i*2.5,2.2,1.38]);
+for(let i=0;i<4;i++) box(pcb,M.chip,2.5,1.4,.7,[-5+i*3.2,-2.3,1.35]);
+for(let i=0;i<4;i++) box(pcb,M.gold,2.4,1.45,1.6,[-6.2+i*4.1,-4.8,1.1]);
+for(let i=0;i<3;i++) box(pcb,M.white,2.5,1.4,1.5,[-6+i*6,-6.7,1.0]);
+// PCB protective cover lip
+box(pcb,M.frameDark,19.5,.4,1.5,[0,6.15,0]);
+const display=addPart('display','Panel obsługowy i wyświetlacz','Panel użytkownika prezentuje temperaturę, stan pracy i komunikaty urządzenia. Przyciski lub pokrętła pozwalają wybrać podstawowe nastawy. W tym modelu panel ma własny mały wyświetlacz i przyciski funkcyjne.','Umożliwia odczyt stanu kotła i zmianę ustawień użytkownika.','Interfejs użytkownika',[0,6,15],[0,-15,17],[['Wskazania','Temperatura / status'],['Elementy','Wyświetlacz i przyciski']]);
+box(display,M.frameDark,17,8,1.8,[0,0,0]);box(display,M.black,9.3,4.3,.3,[-2,1,1.05]);
+const screenCanvas=document.createElement('canvas');screenCanvas.width=512;screenCanvas.height=220;const screenCtx=screenCanvas.getContext('2d');const screenTex=new THREE.CanvasTexture(screenCanvas);screenTex.encoding=THREE.sRGBEncoding;
+const screenMat=new THREE.MeshBasicMaterial({map:screenTex});makeMesh(display,new THREE.PlaneGeometry(8.7,3.7),screenMat,[-2,1,1.23]);
+for(let i=0;i<3;i++){cylZ(display,M.stainless,.72,.65,[5.2,1-i*2.1,1.1],20);cylZ(display,M.black,.3,.2,[5.2,1-i*2.1,1.5],16)}
+
+// Hydraulic pipework. The external lines leave the boiler through its lower service
+// connections, run as a supported parallel pair near floor level, then rise beside the tank.
+const piping=addPart('pipes','Rurociągi wewnętrzne kotła','Wewnętrzne przewody łączą wymiennik, pompę i zawór przełączający. Zewnętrzny obieg zasobnika jest pokazany osobno, aby nie mieszać go z obiegiem wody użytkowej.','Prowadzi wodę grzewczą pomiędzy wymiennikiem, pompą i zaworem przełączającym.','Instalacja hydrauliczna kotła',[0,0,0],[0,-1,0],[['Obieg','Zamknięty obieg grzewczy'],['Materiał na ilustracji','Miedź i mosiądz'],['Uwaga','Trasa poglądowa']]);
+const routes={};
+// Compact internal runs, with clear separation between hot supply and cooler return.
+routes.flow=tube(piping,[[6,48,1],[10,46,3],[13,40,4],[14,31,5],[14,20,7],[14,13,8]],.82,M.copper,90);
+routes.return=tube(piping,[[1,24,7],[-2,31,5],[-6,40,3],[-10,47,1],[-13,53,0]],.82,M.copper,90);
+routes.gas=tube(piping,[[-.2,1,8],[-7,6,8],[-12,15,7],[-13,27,6],[-11,31,5],[-7,38,3],[1,43,1]],.7,M.brass,70);
+routes.cond=tube(piping,[[-4,44,-2],[-9,35,0],[-13,25,3],[-15,15,4],[-15,7,8]],.55,M.white,60);
+// The boiler's bottom service row has five visible ports; the two primary connections
+// used for cylinder charging are represented by the two right-hand ports.
+for(const p of [[8,-1.1,3.35],[16,-1.1,3.35]]){
+  cylinder(piping,M.brass,1.15,1.15,1.6,[p[0],p[1],p[2]+.35],[PI/2,0,0],24);
+  torus(piping,M.stainless,1.0,.16,[p[0],p[1],p[2]+1.15],[0,0,0]);
+}
+// Distinctive parallel external routes: supply reaches the upper coil connection;
+// return leaves the lower coil connection. Both follow supported, non-crossing paths.
+const tankRoutes={
+  supply:[[8,-1.1,3.35],[8,-2.35,3.35],[19,-2.35,3.35],[31,-2.35,3.35],[36,-1.0,3.35],[39,3,3.35],[39,56,3.35],[41,61,3.35],[46.5,63,4]],
+  return:[[16,-1.1,3.35],[16,-2.35,3.35],[24,-2.35,3.35],[31,-2.35,3.35],[34,-1.0,3.35],[35,3,3.35],[35,15,3.35],[39,19,3.35],[46.5,19,4]],
+  cold:[[56,8,4],[56,3.5,4],[59,1.2,4],[73,1.2,4],[77,4,4],[77,11,4],[90,11,4]],
+  hot:[[56,74,4],[56,79,4],[59,82,4],[74,82,4],[78,78,4],[90,78,4]]
+};
+const tankPipes=addPart('tankpipes','Przewody zewnętrzne — kocioł, wężownica i c.w.u.',
+  'Widać cztery rozdzielone trasy: zasilanie kotłowe do górnego króćca wężownicy, powrót z dolnego króćca, zimną wodę doprowadzaną do dolnej części zasobnika i ciepłą wodę pobieraną z góry. Para rur kotłowych biegnie równolegle przy podłodze, następnie wznosi się obok zasobnika. Woda użytkowa ma własne przyłącza i nie łączy się z wodą kotłową.',
+  'Przenosi ciepło z kotła do wężownicy oraz doprowadza zimną i odprowadza ciepłą wodę użytkową. Obiegi pozostają hydraulicznie oddzielone.',
+  'Zewnętrzna instalacja zasobnika',[0,0,0],[0,0,0],
+  [['Zasilanie wężownicy','Rura miedziana — górny króciec'],['Powrót wężownicy','Rura miedziana — dolny króciec'],['Zimna woda','Dopływ do dolnej strefy'],['Ciepła woda','Pobór z górnej strefy']]);
+routes.tankFlow=tube(tankPipes,tankRoutes.supply,.88,M.copper,140);
+routes.tankReturn=tube(tankPipes,tankRoutes.return,.88,M.copper,120);
+routes.cold=tube(tankPipes,tankRoutes.cold,.82,M.blue,100);
+routes.hot=tube(tankPipes,tankRoutes.hot,.82,M.hot,100);
+// Inline unions at the cylinder's coil tappings and service valves at the boiler side.
+for(const [x,y,z,rot] of [[44.5,63,4,[0,PI/2,0]],[44.5,19,4,[0,PI/2,0]],[21,-2.35,3.35,[0,PI/2,0]],[29,-2.35,3.35,[0,PI/2,0]]]){
+  torus(tankPipes,M.stainless,1.05,.20,[x,y,z],rot);
+  torus(tankPipes,M.brass,.78,.12,[x,y,z],rot);
+}
+// Compact isolating-valve bodies and visible red/blue handles on the primary pair.
+for(const [x,mat,handle] of [[21,M.red,0xc6534c],[29,M.blue,0x438acb]]){
+  cylinder(tankPipes,M.brass,1.18,1.18,2.8,[x,-2.35,3.35],[0,0,PI/2],24);
+  box(tankPipes,M.frameDark,3.0,.6,.7,[x,-.55,3.35]);
+  box(tankPipes,material(handle,.32,.35),.7,3.0,.8,[x,-2.35,3.35]);
+}
+// Floor-level pipe supports and paired clips. These support the horizontal sections.
+for(const x of [25,32]){
+  box(tankPipes,M.frameDark,2.1,.7,7.2,[x,-3.15,3.35]);
+  for(const dx of [-1.0,1.0])box(tankPipes,M.stainless,.32,1.1,1.0,[x+dx,-2.65,3.35]);
+}
+// Wall-side clamps on the separate vertical risers.
+for(const y of [12,30,48]){
+  box(tankPipes,M.frameDark,7,.65,1.0,[37,y,3.35]);
+  torus(tankPipes,M.stainless,.94,.18,[39,y,3.35],[PI/2,0,0]);
+}
+for(const y of [9]){
+  box(tankPipes,M.frameDark,7,.65,1.0,[34,y,3.35]);
+  torus(tankPipes,M.stainless,.94,.18,[35,y,3.35],[PI/2,0,0]);
+}
+// Cold-water inlet control group: isolator, strainer/check-valve body, relief valve
+// and a small expansion vessel branch. This is a conceptual arrangement only.
+cylinder(tankPipes,M.brass,1.25,1.25,2.2,[79,11,4],[0,0,PI/2],24);
+cylinder(tankPipes,M.frameDark,.85,.85,1.1,[81,11,4],[0,0,PI/2],20);
+box(tankPipes,M.brass,4.0,2.4,2.4,[84,11,4]);
+cylinder(tankPipes,M.red,1.1,1.1,2.0,[84,13.2,4],[0,0,0],20);
+cylinder(tankPipes,M.stainless,.55,.55,2.2,[84,15.2,4],[0,0,0],16);
+tube(tankPipes,[[84,11,4],[84,6,4],[86,4,4]],.5,M.white,40);
+// Potable expansion vessel shown on a short branch from the cold-water control group.
+tube(tankPipes,[[87,11,4],[88,14,4],[88,20,4]],.62,M.blue,36);
+cylinder(tankPipes,M.white,3.2,3.2,12,[88,26,4],[0,0,0],40);
+sphere(tankPipes,M.white,3.2,[88,32,4],[1,.35,1]);sphere(tankPipes,M.white,3.2,[88,20,4],[1,.35,1]);
+torus(tankPipes,M.frameDark,3.1,.18,[88,26,4],[PI/2,0,0]);
+// End unions mark the cold-water supply and hot-water outlet interfaces.
+for(const y of [11,78]){torus(tankPipes,M.stainless,1.02,.18,[89.4,y,4],[0,PI/2,0]);torus(tankPipes,M.brass,.78,.12,[90.1,y,4],[0,PI/2,0]);}
+// Small labels identify the four water paths in the scene.
+const pipeTag=(text,pos,color)=>addLabel(text,V(...pos),color,true);
+pipeTag('ZASILANIE WĘŻOWNICY',[27,5,9],'#ffb36b');
+pipeTag('POWRÓT Z WĘŻOWNICY',[28,15,9],'#79baff');
+pipeTag('ZIMNA WODA',[84,2,10],'#79baff');
+pipeTag('CIEPŁA WODA',[82,86,10],'#ff907a');
+
+// Electrical cable harness, individual insulated conductors, plugs and clips
+const wires=addPart('wires','Wiązki przewodów i złącza','Wiązka przewodów łączy sterownik z wentylatorem, pompą, zaworem gazowym, elektrodami, czujnikami, siłownikiem zaworu i panelem wyświetlacza. Na modelu widać różne kolory izolacji, osłony zbiorcze, uchwyty i wielopinowe wtyczki. Jest to wizualizacja ogólna — nie schemat połączeń konkretnego kotła.','Przenosi zasilanie i sygnały sterujące pomiędzy płytą PCB a podzespołami kotła.','Instalacja elektryczna',[0,0,0],[0,5,17],[['Widoczne elementy','Przewody, osłony, wtyczki, uchwyty'],['Zakres','Schemat poglądowy'],['Przewody ochronne','Oznaczenie zielono-żółte']]);
+const wireMats={red:material(0xc74e4d,.12,.48),blue:material(0x367ac0,.1,.5),black:material(0x171b20,.05,.65),white:material(0xc8d1d9,.08,.5),yellow:material(0xd4b832,.1,.5),green:material(0x369467,.1,.5),grey:material(0x697887,.12,.55)};
+function cable(points,mat,r=.19){return tube(wires,points,r,mat,48)}
+const harnessRuns=[
+  [[0,6,12],[5,11,12],[10,18,10],[13,29,8],[13,41,7]],
+  [[1,6,12],[7,10,12],[12,12,11],[14,13,11]],
+  [[-2,6,12],[-7,10,12],[-12,18,10],[-12,28,9]],
+  [[-1,7,12],[-3,15,12],[-5,26,10],[-5,40,9],[-5,58,8]],
+  [[2,6,12],[5,13,12],[6,22,11],[4,27,10]],
+  [[-1,6,12],[-1,7,15],[-1,7,17]],
+  [[1,6,12],[3,12,12],[5,20,11],[5,33,10],[8,46,8]]
+];
+const conductorColors=[wireMats.red,wireMats.blue,wireMats.black,wireMats.white,wireMats.yellow,wireMats.green,wireMats.grey];
+harnessRuns.forEach((pts,index)=>{
+  conductorColors.forEach((mat,j)=>{
+    const off=(j-3)*.22;
+    const p=pts.map((v,k)=>[v[0]+off,v[1]+(k===0?0:off*.45),v[2]+off*.55]);
+    cable(p,mat,.13);
+  });
+  // outer braided / corrugated sleeve near the vertical trunk
+  if(index<4){const p=pts.slice(0,Math.min(4,pts.length));cable(p,M.rubber,.62);}
+  // connector block at endpoint
+  const end=pts[pts.length-1];box(wires,M.frameDark,2.6,1.6,1.8,[end[0],end[1],end[2]+.8]);
+  for(let k=0;k<4;k++)box(wires,M.gold,.22,.85,.18,[end[0]-0.8+k*.53,end[1],end[2]+1.8]);
+});
+// Cable retainers along the left wiring duct
+for(let y=16;y<66;y+=9){box(wires,M.frame,4,1.1,2,[-18,y,4]);box(wires,M.black,3.2,.35,1.1,[-18,y+.15,5.15]);}
+// Protective earth bonding strap as a visible green/yellow conductor
+cable([[-1,7,12],[-10,9,11],[-18,18,8],[-20,36,6],[-20,59,5]],wireMats.green,.24);
+
+// Outer front casing: removable panel with display, logo and lower control strip
+const cover=new THREE.Group();cover.userData.isCover=true;cover.position.set(0,38,18);scene.add(cover);
+box(cover,M.painted,45,77,2.2,[0,0,0]);
+box(cover,M.white,43.8,75.8,.5,[0,0,1.15]);
+box(cover,M.frame,45,.8,2.8,[0,38.2,0]);box(cover,M.frame,45,.8,2.8,[0,-38.2,0]);
+box(cover,M.frame,1,76,2.8,[-22.1,0,0]);box(cover,M.frame,1,76,2.8,[22.1,0,0]);
+// Front brand badge / status display
+box(cover,M.frameDark,17,7,1.1,[0,-24,1.55]);box(cover,M.black,9.5,4.4,.24,[-2,-24,2.24]);
+for(let i=0;i<3;i++)cylZ(cover,M.frameDark,.7,.5,[6.1,-22.3-i*1.8,2.2],20);
+const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=128;const logoCtx=logoCanvas.getContext('2d');logoCtx.fillStyle='#30465a';logoCtx.font='bold 48px Segoe UI,Arial';logoCtx.textAlign='center';logoCtx.fillText('THERMO 24',256,83);const logoTex=new THREE.CanvasTexture(logoCanvas);logoTex.encoding=THREE.sRGBEncoding;
+makeMesh(cover,new THREE.PlaneGeometry(17,4.25),new THREE.MeshBasicMaterial({map:logoTex,transparent:true}),[0,26,1.43]);
+// Cover mounting tabs and screws
+for(const x of [-20,20])for(const y of [-34,34]){cylinder(cover,M.frameDark,.65,.65,.5,[x,y,1.7],[PI/2,0,0],16);}
+
+// Component labels with leader-like position markers
+const labelMap={hx:['WYMIENNIK',[-18,57,9]],combustion:['KOMORA SPALANIA',[-23,64,12]],burner:['PALNIK',[-10,72,8]],fan:['WENTYLATOR',[23,47,9]],vessel:['NACZYNIE CO',[-25,48,0]],gasvalve:['ZAWÓR GAZOWY',[-23,30,8]],pump:['POMPA',[22,13,10]],tank:['ZASOBNIK C.W.U.',[40,91,-6]],tankjacket:['PŁASZCZ ZASOBNIKA',[64,88,-6]],tankpipes:['OBIEG ZASOBNIKA',[25,38,12]],chimney:['KOMIN',[-82,135,-14]],diverter:['ZAWÓR PRZEŁĄCZAJĄCY',[5,22,14]],siphon:['SYFON',[-22,10,8]],pcb:['STEROWNIK PCB',[-2,-3,15]],wires:['WIĄZKA KABLI',[-18,66,10]],flue:['PRZEWÓD SPALINOWY',[-25,108,-8]]};
+for(const [id,[txt,p]] of Object.entries(labelMap)) addLabel(txt,V(...p),'#8ed9ff',['tank','tankjacket','tankpipes','chimney','flue'].includes(id));
+
+// Flow path markers on pipes — visible only when flow visualization is enabled
+function addFlow(name,points,color,speed=1){const curve=new THREE.CatmullRomCurve3(points.map(p=>V(...p)));const count=16;const geo=new THREE.BufferGeometry();const arr=new Float32Array(count*3);geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const pts=new THREE.Points(geo,new THREE.PointsMaterial({color,size:1.45,transparent:true,opacity:.92,depthWrite:false}));scene.add(pts);flowSystems.push({name,curve,geo,arr,pts,count,u:Array.from({length:count},(_,i)=>i/count),speed,color});}
+addFlow('zasilanie',[[6,48,1],[11,44,2],[18,37,2],[18,24,3],[16,8,4],[16,1,7]],0xf26a50,.26);
+addFlow('powrót',[[16,1,6],[8,6,7],[13,13,7],[9,25,6],[2,39,4],[-1,46,3],[-9,48,1]],0x55aaff,.22);
+addFlow('ładowanie zasobnika',tankRoutes.supply,0xe5a65b,.18);
+addFlow('powrót z wężownicy',tankRoutes.return,0x65a9d8,.18);
+addFlow('zimna woda',tankRoutes.cold,0x398bd0,.22);
+addFlow('ciepła woda',tankRoutes.hot,0xe65d45,.22);
+
+// Raycasting and UI component list
+const raycaster=new THREE.Raycaster();raycaster.params.Line.threshold=.8;const pointer=new THREE.Vector2();
+function getRoot(obj){let o=obj;while(o&&o!==scene){if(o.userData&&o.userData.componentId)return o;if(o.userData&&o.userData.isCover)return o;o=o.parent;}return null;}
+function screenPointer(e){const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);}
+function isExternalPart(c){return ['tank','tankjacket','chimney','flue','tankpipes'].includes(c.userData.componentId);}
+function visibleParts(){return components.filter(c=>coverOpen||isExternalPart(c));}
+function intersect(e){screenPointer(e);const roots=coverOpen?components.filter(c=>c.visible):[cover,...components.filter(c=>isExternalPart(c)&&c.visible)];const hits=raycaster.intersectObjects(roots,true);for(const h of hits){const root=getRoot(h.object);if(root)return root;}return null;}
+function makeComponentList(){const host=$('componentList');host.innerHTML='';components.forEach(c=>{const b=document.createElement('button');b.className='btn';b.dataset.id=c.userData.componentId;const dot=document.createElement('span');const t=document.createElement('span');t.textContent=c.userData.name;b.append(dot,t);b.addEventListener('click',()=>{if(!coverOpen&&!isExternalPart(c)){toast('Zdejmij przednią obudowę, aby zobaczyć wnętrze kotła.');return;}selectComponent(c,true);});host.append(b);});$('componentCount').textContent=components.length+' elementów';}
+function statusFor(c){const id=c.userData.componentId;switch(id){case'fan':return STATE.rpm>10?Math.round(STATE.rpm)+' obr/min':'Zatrzymany';case'pump':return STATE.on?STATE.pump+' %':'Wyłączona';case'burner':return STATE.Q>0?'Płomień aktywny':'Bez płomienia';case'gasvalve':return STATE.Q>0?'Przepływ symulowany':'Zamknięty';case'hx':return STATE.Q>0?fmt(STATE.Ts)+' °C / zasilanie':'Oczekiwanie';case'tank':return STATE.dhw?'Ładowanie · '+fmt(STATE.tankTemp)+' °C':fmt(STATE.tankTemp)+' °C · utrzymanie';case'tankjacket':return tankCaseOpen?'Płaszcz rozsunięty':'Płaszcz założony';case'diverter':return STATE.dhw?'Pozycja zasobnik':'Pozycja CO';case'chimney':return STATE.Q>0?'Odprowadzanie spalin':'Brak przepływu';case'combustion':return STATE.Q>0?'Komora pracuje':'Palnik wyłączony';case'tankpipes':return STATE.dhw?'Obieg wężownicy aktywny':'Przepływ w spoczynku';case'siphon':return STATE.cond>0?fmt(STATE.cond)+' l/h':'Oczekiwanie';case'wires':return 'Wiązki widoczne';default:return STAGE[STATE.stage]||'Gotowość';}}
+function setDetails(c){
+  $('detailTitle').textContent=c?c.userData.name:'Wnętrze kotła';
+  $('detailTag').textContent=c?'WYBRANY KOMPONENT':'OCZEKIWANIE NA WYBÓR';
+  $('detailDesc').textContent=c?c.userData.desc:'Kliknij zasobnik, jego płaszcz, rury lub komin. Obudowę kotła i płaszcz zasobnika możesz zdejmować niezależnie.';
+  $('detailFunction').textContent=c?c.userData.func:'Kocioł jednofunkcyjny ogrzewa obieg CO i ładuje osobny zasobnik c.w.u. przez wężownicę. Wybierz część, aby zobaczyć jej rolę.';
+  $('detailPos').textContent=c?positionName(c.userData.componentId):'—';
+  $('detailType').textContent=c?c.userData.type:'Zespół kotła';
+  $('detailState').textContent=c?statusFor(c):STAGE[STATE.stage];
+  $('detailId').textContent=c?c.userData.componentId.toUpperCase():'—';
+  $('focusBtn').disabled=!c;$('isolateBtn').disabled=!c;
+  $('isolateBtn').textContent=isolated?'▣  Pokaż pozostałe elementy':'◉  Pokaż tylko ten element';
+  $('componentList').querySelectorAll('button').forEach(b=>b.classList.toggle('chosen',!!c&&b.dataset.id===c.userData.componentId));
+  const old=$('specGrid');if(old)old.remove();
+  if(c){const spec=document.createElement('div');spec.id='specGrid';spec.className='detailgrid specrow';spec.style.gridColumn='1/-1';spec.style.marginTop='0';(c.userData.specs||[]).slice(0,4).forEach(([k,v])=>{const cell=document.createElement('div');cell.className='detailcell';const small=document.createElement('small');small.textContent=k;const b=document.createElement('b');b.textContent=v;cell.append(small,b);spec.append(cell);});$('detailGrid').after(spec);}
+}
+function positionName(id){const map={hx:'Górna część, centralnie',burner:'Górna część, komora spalania',fan:'Prawa strona, środkowa część',vessel:'Lewa strona, pionowo',gasvalve:'Lewa część, środek',pump:'Prawa strona, dół',tank:'Obok kotła, z prawej strony',tankjacket:'Zewnętrzna osłona zasobnika',chimney:'Obok kotła, wysoki szyb z wkładem',tankpipes:'Między kotłem a zasobnikiem',combustion:'Górna część kotła, wokół palnika i wymiennika',diverter:'Dolna część, środek',siphon:'Dolna część, lewa strona',safety:'Dolna część, prawa strona',airvent:'Przy wymienniku',sensors:'Przy wymienniku i palniku',pcb:'Dolna część, panel elektroniki',display:'Dolna część, panel przedni',pipes:'W całym wnętrzu',wires:'Wzdłuż kanału bocznego',flue:'Górna część kotła',insulation:'Za komorą spalania'};return map[id]||'Wnętrze kotła';}
+function selectComponent(c,focus=false){if(!coverOpen&&c&&!isExternalPart(c)){toast('Zdejmij obudowę, aby wybrać podzespoły wewnętrzne.');return;}selected=c;isolated=false;components.forEach(x=>x.visible=coverOpen||isExternalPart(x));setDetails(c);updateHighlight();if(focus&&c)focusComponent(c);}
+function updateHighlight(){components.forEach(c=>c.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material.emissive.setHex(c===selected?0x123c59:0x000000);o.material.emissiveIntensity=c===selected?.55:0;}}));}
+function focusComponent(c){const b=new THREE.Box3().setFromObject(c);const center=b.getCenter(V());const size=b.getSize(V());const dist=Math.max(size.x,size.y,size.z)*2.65+18;const dir=V(.65,.42,1).normalize();fly={pos:center.clone().addScaledVector(dir,dist),target:center};controls.autoRotate=false;autoRotate=false;$('autoBtn').classList.remove('active');}
+function focusWhole(){selected=null;isolated=false;coverOpen=coverT>.5;components.forEach(c=>c.visible=coverOpen||isExternalPart(c));cover.visible=true;explode=0;$('explode').value=0;$('explodeVal').textContent='0 %';setDetails(null);updateHighlight();fly={pos:V(142,132,205),target:V(-2,69,-3)};controls.minDistance=35;}
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2100);}
+function fmt(v,d=1){return Number(v).toFixed(d).replace('.',',');}
+
+// Cover animation and visibility
+function setCover(open){coverOpen=open;selected=null;isolated=false;setDetails(null);components.forEach(c=>c.visible=open||isExternalPart(c));if(open){cover.visible=true;$('caseBtn').querySelector('span:last-child').textContent='Załóż obudowę kotła';$('caseBtn').classList.remove('primary');fly={pos:V(142,132,205),target:V(-2,69,-3)};toast('Obudowa zdjęta — wnętrze odsłonięte.');}
+  else{$('caseBtn').querySelector('span:last-child').textContent='Zdejmij obudowę kotła';$('caseBtn').classList.add('primary');components.forEach(c=>c.visible=isExternalPart(c));cover.visible=true;toast('Przednia obudowa założona.');}
+  updateHighlight();
+}
+function setTankCase(open){
+  tankCaseOpen=open;
+  // Opening the jacket must also reveal the tank assembly even if another part was isolated earlier.
+  if(open){
+    isolated=false;
+    tank.visible=true; tankjacket.visible=true; tankPipes.visible=true;
+    components.forEach(c=>{ if(isExternalPart(c)) c.visible=true; });
+    controls.autoRotate=false; autoRotate=false; $('autoBtn').classList.remove('active');
+    fly={pos:V(112,88,82),target:V(56,41,-6)};
+    selected=tank; setDetails(tank); updateHighlight();
+  }
+  $('tankCaseBtn').querySelector('span:last-child').textContent=open?'Załóż płaszcz zasobnika':'Zdejmij płaszcz zasobnika';
+  $('tankCaseBtn').classList.toggle('active',open);
+  toast(open?'Płaszcz rozsunięty na boki — widoczne warstwy zasobnika.':'Płaszcz zasobnika założony.');
+  if(selected&&selected.userData.componentId==='tankjacket')setDetails(selected);
+}
+function updateControls(){
+  $('powerBtn').textContent=STATE.on?'⏻  Wyłącz kocioł':'⏻  Włącz kocioł';$('powerBtn').classList.toggle('primary',STATE.on);$('powerPill').textContent=STATE.on?'ON':'OFF';$('powerPill').classList.toggle('warn',!STATE.on);
+  $('setVal').textContent=STATE.set+' °C';$('loadVal').textContent=Math.round(STATE.load*100)+' %';$('pumpVal').textContent=STATE.pump+' %';
+  $('dhwBtn').textContent=STATE.dhw?'✓  Ładowanie zasobnika — aktywne':'♨  Zasymuluj ładowanie zasobnika';$('dhwBtn').classList.toggle('active',STATE.dhw);
+  $('flowBtn').textContent='Przepływ: '+(showFlow?'WŁ.':'WYŁ.');$('flowBtn').classList.toggle('active',showFlow);
+  $('wireBtn').textContent='Wiązki kabli: '+(showWires?'WŁ.':'WYŁ.');$('wireBtn').classList.toggle('active',showWires);
+  $('explodeVal').textContent=Math.round(explode*100)+' %';$('explodeBtn').classList.toggle('active',explode>.05);$('tankCaseBtn').classList.toggle('active',tankCaseOpen);
+  const status=STAGE[STATE.stage].toUpperCase();$('statusPill').textContent='● '+status;
+  $('statusPill').classList.toggle('warn',STATE.stage==='off'||STATE.stage==='post');
+}
+
+// Simplified educational simulation. It is not a boiler controller.
+function simulate(dt){
+  const target=STATE.dhw?72:STATE.set;
+  const flowDemand=STATE.dhw?Math.max(3,STATE.load*.35):STATE.load*12;
+  const pumpRate=STATE.on?STATE.pump/100:0;
+  const loadRate=STATE.on?(STATE.dhw?Math.max(2,flowDemand):flowDemand):0;
+  const delta=pumpRate>0?Math.min(18,loadRate/(pumpRate*1.9)):0;
+  STATE.Ts=STATE.water+delta*.52;STATE.Tr=STATE.water-delta*.48;
+  if(!STATE.on){STATE.stage='off';STATE.Q=0;STATE.mod=0;}
+  else{
+    if(STATE.stage==='off')STATE.stage='standby';
+    switch(STATE.stage){
+      case'standby':STATE.Q=0;if(STATE.Ts<target-3.5 && (STATE.load>.02||STATE.dhw)){STATE.stage='prepurge';STATE.timer=2.2;}break;
+      case'prepurge':STATE.timer-=dt;if(STATE.timer<=0){STATE.stage='ign';STATE.timer=1.1;}break;
+      case'ign':STATE.timer-=dt;if(STATE.timer<=0)STATE.stage='run';break;
+      case'run':{
+        const demand=Math.max(.2,Math.min(1,.24+(target-STATE.Ts)*.075));
+        STATE.mod+=(demand-STATE.mod)*Math.min(1,dt*1.7);STATE.Q=STATE.mod*24;
+        if(STATE.Ts>target+3.5||STATE.Ts>88){STATE.stage='post';STATE.timer=3.2;STATE.Q=0;}break;
+      }
+      case'post':STATE.timer-=dt;STATE.Q=0;if(STATE.timer<=0)STATE.stage='standby';break;
+    }
+  }
+  if(STATE.stage!=='run')STATE.Q=0;
+  const demand=STATE.dhw?Math.max(4,STATE.load*13):STATE.load*11;
+  STATE.water=Math.max(12,Math.min(86,STATE.water+(STATE.Q-demand*.6)/43*dt));
+  // Slow, clearly illustrative tank-temperature response during cylinder charging.
+  if(STATE.dhw&&STATE.Q>0) STATE.tankTemp=Math.min(60,STATE.tankTemp+(STATE.Q/24*.18)*dt);
+  else STATE.tankTemp=Math.max(18,STATE.tankTemp-.0015*dt);
+  STATE.Ts=STATE.water+delta*.52;STATE.Tr=STATE.water-delta*.48;
+  const running=STATE.Q>0;
+  STATE.eff=running?(STATE.Tr<55?Math.min(109,98+(55-STATE.Tr)*.42):Math.max(88,97-(STATE.Tr-55)*.1)):0;
+  STATE.cond=running&&STATE.Tr<55?STATE.Q*.12*Math.min(1,(55-STATE.Tr)/25):0;
+  STATE.gas=running?STATE.Q/(Math.max(1,STATE.eff)/100)/9.97:0;
+  STATE.flue=running?STATE.Tr+13+STATE.mod*16:0;
+  const targetRpm=STATE.stage==='prepurge'?3100:STATE.stage==='ign'?2600:running?1450+STATE.mod*4550:STATE.stage==='post'?1750:0;
+  STATE.rpm+=(targetRpm-STATE.rpm)*Math.min(1,dt*3.2);if(STATE.rpm<15)STATE.rpm=0;
+  STATE.bar=Math.max(.75,Math.min(2.45,1.15+(STATE.water-20)*.012));
+}
+function updateLive(){
+  $('mTs').textContent=fmt(STATE.Ts)+' °C';$('mTr').textContent=fmt(STATE.Tr)+' °C';$('mQ').textContent=fmt(STATE.Q)+' kW';$('mBar').textContent=fmt(STATE.bar,2)+' bar';$('mGas').textContent=fmt(STATE.gas,2)+' m³/h';$('mCond').textContent=fmt(STATE.cond,2)+' l/h';$('mTank').textContent=fmt(STATE.tankTemp)+' °C';
+  drawDisplay();if(selected){$('detailState').textContent=statusFor(selected);}
+}
+function drawDisplay(){
+  screenCtx.clearRect(0,0,512,220);screenCtx.fillStyle='#071b25';screenCtx.fillRect(0,0,512,220);screenCtx.fillStyle=STATE.on?'#79e5ed':'#8095a6';screenCtx.font='bold 92px monospace';screenCtx.fillText(STATE.on?Math.round(STATE.Ts)+'°':'--',22,111);screenCtx.fillStyle='#9fb8c8';screenCtx.font='28px Segoe UI,Arial';screenCtx.fillText(STAGE[STATE.stage].toUpperCase(),24,166);screenCtx.fillStyle=STATE.dhw?'#ffbd68':'#74b9ff';screenCtx.font='bold 26px Segoe UI,Arial';screenCtx.fillText(STATE.dhw?'ZASOBNIK':'CO',365,55);screenTex.needsUpdate=true;
+}
+
+// UI event handlers
+$('powerBtn').addEventListener('click',()=>{STATE.on=!STATE.on;if(!STATE.on)STATE.dhw=false;updateControls();});
+$('setpoint').addEventListener('input',e=>{STATE.set=+e.target.value;updateControls();});
+$('load').addEventListener('input',e=>{STATE.load=+e.target.value/100;updateControls();});
+$('pump').addEventListener('input',e=>{STATE.pump=+e.target.value;updateControls();});
+$('dhwBtn').addEventListener('click',()=>{if(!STATE.on){toast('Najpierw włącz kocioł.');return;}STATE.dhw=!STATE.dhw;updateControls();});
+$('flowBtn').addEventListener('click',()=>{showFlow=!showFlow;updateControls();});
+$('wireBtn').addEventListener('click',()=>{showWires=!showWires;updateControls();});
+$('explode').addEventListener('input',e=>{explode=+e.target.value/100;updateControls();});
+$('caseBtn').addEventListener('click',()=>setCover(!coverOpen));
+$('tankCaseBtn').addEventListener('click',()=>setTankCase(!tankCaseOpen));
+$('autoBtn').addEventListener('click',()=>{autoRotate=!autoRotate;controls.autoRotate=autoRotate;$('autoBtn').classList.toggle('active',autoRotate);});
+$('resetBtn').addEventListener('click',()=>focusWhole());
+$('explodeBtn').addEventListener('click',()=>{explode=explode>.05?0:.72;$('explode').value=Math.round(explode*100);updateControls();});
+$('labelsBtn').addEventListener('click',()=>{showLabels=!showLabels;labelSprites.forEach(l=>l.visible=showLabels&&(coverOpen||l.userData.alwaysVisible));$('labelsBtn').classList.toggle('active',showLabels);});
+$('clearSelect').addEventListener('click',()=>{selectComponent(null,false);});
+$('focusBtn').addEventListener('click',()=>{if(selected)focusComponent(selected);});
+$('isolateBtn').addEventListener('click',()=>{if(!selected)return;isolated=!isolated;components.forEach(c=>c.visible=isolated?c===selected:(coverOpen||isExternalPart(c)));$('isolateBtn').textContent=isolated?'▣  Pokaż pozostałe elementy':'◉  Pokaż tylko ten element';});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(isolated){isolated=false;components.forEach(c=>c.visible=coverOpen||isExternalPart(c));if(selected)setDetails(selected);}else focusWhole();}});
+
+// Pointer interactions: click on casing to remove it, or select individual parts.
+canvas.addEventListener('pointerdown',e=>{lastPointer={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerup',e=>{
+  if(!lastPointer||Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)>5){lastPointer=null;return;}
+  const root=intersect(e);if(!root){if(coverOpen){selected=null;setDetails(null);updateHighlight();}lastPointer=null;return;}
+  if(root.userData.isCover){if(!coverOpen)setCover(true);lastPointer=null;return;}
+  selectComponent(root,true);lastPointer=null;
+});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;const root=intersect(e);const tip=$('tooltip');
+  if(root!==hoverRoot){hoverRoot=root;canvas.style.cursor=root?'pointer':'grab';}
+  if(root){tip.textContent=root.userData.isCover?'Przednia obudowa — kliknij, aby zdjąć':root.userData.name;tip.style.display='block';tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';}else tip.style.display='none';
+});
+canvas.addEventListener('pointerleave',()=>{$('tooltip').style.display='none';hoverRoot=null;});
+controls.addEventListener('start',()=>{fly=null;});
+
+// Animate exploded view, cover, fans, pump, flow particles, and camera easing.
+const ease = t => t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let liveAccumulator=0;
+function animate(now){requestAnimationFrame(animate);const t=now/1000;const dt=Math.min(.04,Math.max(.001,(now-(animate.last||now))/1000));animate.last=now;
+  simulate(dt);
+  coverT+=(coverOpen?1:-1)*dt*1.7;coverT=Math.max(0,Math.min(1,coverT));const ce=ease(coverT);cover.position.set(-ce*35,38+ce*8,18+ce*28);cover.rotation.y=-ce*.28;cover.rotation.x=ce*.04;cover.visible=coverT<.995;
+  tankCaseT+=(tankCaseOpen?1:-1)*dt*1.45;tankCaseT=Math.max(0,Math.min(1,tankCaseT));const te=ease(tankCaseT);
+  // The two semicylindrical shells slide completely beyond the 14.15-unit insulation radius. A small outward yaw turns their inner faces away from the inspection window.
+  tankJacketLeft.position.set(-te*34,0,te*1.2);tankJacketLeft.rotation.y=-te*.16;
+  tankJacketRight.position.set(te*34,0,te*1.2);tankJacketRight.rotation.y=te*.16;
+  components.forEach(c=>{const home=c.userData.home,dir=c.userData.explodeDir;c.position.copy(home).addScaledVector(dir,explode*1.0);});
+  wires.visible=showWires&&coverOpen&&(!isolated||selected===wires);
+  // The flow particles are separate from the underlying pipe geometry.
+  flowSystems.forEach(f=>{f.pts.visible=showFlow&&(coverOpen||['ładowanie zasobnika','powrót z wężownicy','zimna woda','ciepła woda'].includes(f.name))&&!isolated&&STATE.on&&STATE.pump>0&&(STATE.dhw||!['ładowanie zasobnika','powrót z wężownicy'].includes(f.name));for(let i=0;i<f.count;i++){f.u[i]=(f.u[i]+dt*f.speed*(STATE.pump/70))%1;const p=f.curve.getPointAt(f.u[i]);f.arr[i*3]=p.x;f.arr[i*3+1]=p.y;f.arr[i*3+2]=p.z;}f.geo.attributes.position.needsUpdate=true;});
+  piping.visible=coverOpen&&(!isolated||selected===piping);
+  tankPipes.visible=!isolated||selected===tankPipes;
+  // Fan and pump impellers visibly respond to simulated operation.
+  const fanOn=STATE.rpm>0;fanRotor.rotation.z+=dt*(STATE.rpm/60)*PI*2*.18;pumpRotor.rotation.z+=dt*(STATE.on?STATE.pump/100:0)*7;
+  valveStem.rotation.y+=((STATE.dhw?PI/2:0)-valveStem.rotation.y)*Math.min(1,dt*3); // visual indicator only
+  tankWater.material.color.setHex(STATE.dhw?0x58a9d8:0x398bd0);tankWater.material.opacity=STATE.dhw?.42:.30;
+  const flameLevel=STATE.stage==='run'?.35+.65*STATE.mod:STATE.stage==='ign'?.2:0;
+  flame.material.opacity+=(flameLevel*.45-flame.material.opacity)*Math.min(1,dt*5);flameCore.material.opacity+=(flameLevel*.7-flameCore.material.opacity)*Math.min(1,dt*5);
+  flame.scale.set(1,1+Math.sin(t*16)*.05,1);flameCore.scale.set(1,1+Math.sin(t*21)*.08,1);
+  if(fly){const k=1-Math.exp(-dt*3.8);camera.position.lerp(fly.pos,k);controls.target.lerp(fly.target,k);if(camera.position.distanceTo(fly.pos)<.18&&controls.target.distanceTo(fly.target)<.18)fly=null;}
+  controls.autoRotate=autoRotate&&!fly;controls.update();
+  const visibleModel=coverOpen;
+  labelSprites.forEach(l=>l.visible=showLabels&&(visibleModel||l.userData.alwaysVisible));
+  if(!coverOpen){cover.visible=true;}
+  liveAccumulator+=dt;if(liveAccumulator>=.25){updateLive();liveAccumulator=0;}renderer.render(scene,camera);
+}
+
+// Startup state
+components.forEach(c=>c.visible=isExternalPart(c));
+makeComponentList();setDetails(null);updateControls();setTankCase(false);drawDisplay();
+$('explode').value=0;
+window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight,false);});
+// Expose a tiny read-only diagnostic object for automated validation.
+window.__boilerLab={get componentCount(){return components.length;},get coverOpen(){return coverOpen;},get tankCaseOpen(){return tankCaseOpen;},get selectedId(){return selected?.userData.componentId||null;},get stage(){return STATE.stage;},get state(){return {...STATE};},select:id=>{const c=components.find(x=>x.userData.componentId===id);if(c&&(coverOpen||isExternalPart(c)))selectComponent(c,false);return !!c;},toggleCover:()=>setCover(!coverOpen),toggleTankCase:()=>setTankCase(!tankCaseOpen)};
+requestAnimationFrame(animate);
+setTimeout(()=>{$('loading').classList.add('hide');},900);
+})();
+</script>
+</body>
+</html>
