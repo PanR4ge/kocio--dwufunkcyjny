@@ -1,1 +1,1 @@
-# kocio--dwufunkcyjny
+# kociol-dwufunkcyjny
